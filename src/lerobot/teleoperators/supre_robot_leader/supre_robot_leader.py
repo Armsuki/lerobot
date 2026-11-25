@@ -140,9 +140,10 @@ class SupreRobotLeader(Teleoperator):
                     joint_id=observation_joint_name
                 ).set(pos_map[observation_joint_name])
 
-            if observation_joint_name=="left_arm_joint_7" or observation_joint_name=="right_arm_joint_7":
-                #convert to gripper position(0-90 to 0-40)
-                action_value[observation_joint_name] = self.convert_gripper_position(action_value[observation_joint_name])
+            # 现在不需要映射夹抓了
+            # if observation_joint_name=="left_arm_joint_7" or observation_joint_name=="right_arm_joint_7":
+            #     #convert to gripper position(0-90 to 0-40)
+            #     action_value[observation_joint_name] = self.convert_gripper_position(action_value[observation_joint_name])
         # The action for the follower is the position of the leader's joints.
         action = {f"{m}.pos":v for m,v in action_value.items()}
                 # modify the action by joint_direction_map

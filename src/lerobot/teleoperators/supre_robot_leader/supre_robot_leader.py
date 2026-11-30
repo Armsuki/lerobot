@@ -15,6 +15,7 @@ from lerobot.robots.supre_robot import SupreRobotHardwareManager
 # from gripper_hardware import JodellGripperHardware # Manager will import these
 from ..teleoperator import Teleoperator
 from .supre_robot_leader_config import SupreRobotLeaderConfig
+from .zero_gravity import ZeroGravityFloat
 from functools import cached_property
 from lerobot.utils.prometheus_manager import prometheus_manager
 
@@ -32,6 +33,7 @@ class SupreRobotLeader(Teleoperator):
         super().__init__(config)
         self.config = config
         self._hardware_manager: Optional[SupreRobotHardwareManager] = None
+        self._zero_g_float: Optional[ZeroGravityFloat] = None
         self._is_connected_flag = False
         
         # 为了让 observation_features 和 action_features 可以在 connect() 之前被调用，
@@ -78,7 +80,10 @@ class SupreRobotLeader(Teleoperator):
 
             self._is_connected_flag = True
             print("Robot connected successfully.")
-            
+
+            if self.config.zero_gravity:
+                self._start_zero_gravity()
+
             if calibrate:
                 self.calibrate()
 
@@ -185,6 +190,17 @@ class SupreRobotLeader(Teleoperator):
         gripper_position = GRIPPER_MIN_MM + (scale * output_range)
     
         return gripper_position
+    def _start_zero_gravity(self) -> None:
+        """启动零重力漂浮后台线程（对承重关节做重力补偿）。"""
+        self._zero_g_float = ZeroGravityFloat(
+            self._hardware_manager,
+            self.config.zero_gravity_coefs_path,
+            self.config.zero_gravity_joints,
+            kd=self.config.zero_gravity_kd,
+            max_torque=self.config.zero_gravity_max_torque,
+        )
+        self._zero_g_float.start()
+
     def disconnect(self) -> None:
         """断开与机器人的连接。"""
         if not self.is_connected:
@@ -193,6 +209,9 @@ class SupreRobotLeader(Teleoperator):
         
         print("Disconnecting from robot...")
         try:
+            if self._zero_g_float is not None:
+                self._zero_g_float.stop()
+                self._zero_g_float = None
             if self._hardware_manager:
                 self._hardware_manager.deactivate()
         except Exception as e:

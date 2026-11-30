@@ -40,6 +40,34 @@ python scripts/zero_g_float_model.py --coefs gravity_dh_coefs.json --model dh \
 - `--kd`：阻尼，1~2 丝滑，太大有粘滞感、太小会振荡；
 - `--model dh|single`：dh=含耦合（推荐），single=单关节 sin/cos。
 
+## 遥操作采集（record）——零重力漂浮集成
+
+零重力漂浮已集成到 `python -m lerobot.record` 和 `python -m lerobot.teleoperate`，
+在 teleop 配置里打开 `zero_gravity` 开关即可，无需改代码。
+
+```bash
+python -m lerobot.record \
+    --robot.type=supre_robot_follower \
+    --teleop.type=supre_robot_leader \
+    --teleop.zero_gravity=true \
+    --teleop.zero_gravity_coefs_path=/实际路径/gravity_dh_coefs.json \
+    --teleop.zero_gravity_kd=2.0 \
+    --teleop.zero_gravity_max_torque=500.0 \
+    --dataset.repo_id=你的数据集id \
+    --dataset.root=数据集保存路径 \
+    --dataset.single_task=任务描述 \
+    --dataset.episode_time_s=60 \
+    --dataset.num_episodes=50
+```
+
+要点：
+- 零重力只作用于 leader 承重关节 l1/l2/l4，record 记录的仍是各关节**实际位置**（get_action 读位置），零重力只是让拖动手感轻；
+- `zero_gravity_coefs_path` 指向机器人机上 `gravity_dh_coefs.json` 的实际路径；
+- 遥操作版**无速度检测**（独立脚本的 `--max-omega` 会误伤正常拖动），安全靠 θ 钳位 + max_torque 钳位；
+- `python -m lerobot.teleoperate` 用法相同，只是没有 `--dataset.*` 参数。
+
+相关代码：`src/lerobot/teleoperators/supre_robot_leader/zero_gravity.py`（ZeroGravityFloat 类）。
+
 ## 重新标定流程（换电机/换机械结构时才需要）
 
 ```bash

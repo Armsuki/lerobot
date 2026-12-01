@@ -106,7 +106,7 @@ def record_zero_pose(rx: PoseReceiver, base_dev: str, probe_dev: str,
 def sweep(robot, rx, joint: str, obs_names, neutral: dict,
           lo: float, hi: float, speed: float,
           base_dev: str, probe_dev: str, csv_writer,
-          settle: float = 0.5, goto_speed: float = None):
+          settle: float = 0.5, goto_speed: float = None, chest_dev: str = None):
     """目标关节「相对零位」从 lo 慢扫到 hi，其它锁 neutral，录 (t, θ相对, T2_in_T0)。
 
     speed      = 慢扫速度（度/秒），记录用。
@@ -134,7 +134,12 @@ def sweep(robot, rx, joint: str, obs_names, neutral: dict,
         if base_dev in latest and probe_dev in latest:
             T = rel_pose(latest, base_dev, probe_dev)
             pos, quat = matrix_to_pose(T)
-            csv_writer.writerow([time.monotonic() - t0, theta, *pos, *quat])
+            row = [time.monotonic() - t0, theta, *pos, *quat]
+            # 独立位姿（诊断遮挡用）：基座/探针/胸口各自在全局系的 pos
+            row += list(latest[base_dev][2]) + list(latest[probe_dev][2])
+            if chest_dev and chest_dev in latest:
+                row += list(latest[chest_dev][2])
+            csv_writer.writerow(row)
         target += speed * dt
         time.sleep(dt)
 
@@ -159,6 +164,8 @@ def main():
                     help="到位/回零的限速（度/秒），默认=--speed；可设大一点省时间")
     ap.add_argument("--base-dev", default="WM0", help="基座 tracker 的 device 名")
     ap.add_argument("--probe-dev", default="WM1", help="探针 tracker 的 device 名")
+    ap.add_argument("--chest-dev", default=None,
+                    help="胸口(躯干) tracker 的 device 名，可选；给了则记它的独立位姿用于遮挡诊断")
     ap.add_argument("--port", type=int, default=12345, help="UDP 端口")
     ap.add_argument("--out", required=True, help="CSV 输出路径")
     ap.add_argument("--m-out", default=None, help="M(零位姿) JSON 输出路径")
@@ -206,10 +213,14 @@ def main():
     # 扫 + 录 CSV
     with open(args.out, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["t", "theta", "tx", "ty", "tz", "qx", "qy", "qz", "qw"])
+        header = ["t", "theta", "tx", "ty", "tz", "qx", "qy", "qz", "qw",
+                  "b_x", "b_y", "b_z", "p_x", "p_y", "p_z"]
+        if args.chest_dev:
+            header += ["c_x", "c_y", "c_z"]
+        w.writerow(header)
         goto = args.goto_speed if args.goto_speed is not None else args.speed
         sweep(robot, rx, args.joint, obs_names, neutral, lo, hi, args.speed,
-              args.base_dev, args.probe_dev, w, goto_speed=goto)
+              args.base_dev, args.probe_dev, w, goto_speed=goto, chest_dev=args.chest_dev)
     print(f"CSV 已写 {args.out}")
 
     try:

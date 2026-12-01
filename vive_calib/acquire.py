@@ -59,15 +59,27 @@ def rel_pose(latest: dict, base_dev: str, probe_dev: str) -> np.ndarray:
 # 机器人控制
 # --------------------------------------------------------------------------- #
 
-def move_to(robot, obs_names, targets: dict, tol: float = 1.0, timeout: float = 60.0) -> bool:
-    """命令机器人到目标位姿（各关节绝对角，度）。send_action 每步有安全钳位，需循环逼近。"""
+def move_to(robot, obs_names, targets: dict, tol: float = 1.0, timeout: float = 60.0,
+            speed: float = None) -> bool:
+    """命令机器人到目标位姿（各关节绝对角，度）。
+
+    speed=None: 满速（每步直接发目标，由 send_action 的 max_relative_joint_move 安全钳位）。
+    speed=<度/秒>: 以该速度匀速逼近（每步最多 speed*dt），重关节防惯性抖动。
+    """
+    dt = 0.05
     t0 = time.monotonic()
     while time.monotonic() - t0 < timeout:
         cur = robot.get_current_position()
-        if max(abs(targets[n] - cur[n]) for n in obs_names) <= tol:
+        errs = {n: targets[n] - cur[n] for n in obs_names}
+        if max(abs(e) for e in errs.values()) <= tol:
             return True
-        robot.send_action({f"{n}.pos": targets[n] for n in obs_names})
-        time.sleep(0.03)
+        if speed is None:
+            action = {f"{n}.pos": targets[n] for n in obs_names}
+        else:
+            step = speed * dt
+            action = {f"{n}.pos": cur[n] + max(-step, min(step, errs[n])) for n in obs_names}
+        robot.send_action(action)
+        time.sleep(dt)
     return False
 
 
@@ -101,7 +113,7 @@ def sweep(robot, rx, joint: str, obs_names, neutral: dict,
     targets = dict(neutral)
     targets[joint] = zero + lo
     print(f"  到位 lo={lo}°（编码器 {zero + lo:.1f}°）...")
-    move_to(robot, obs_names, targets)
+    move_to(robot, obs_names, targets, speed=speed)
     time.sleep(settle)
 
     print(f"  扫 {lo}° -> {hi}°（相对零位）@ {speed}°/s ...")
@@ -121,9 +133,9 @@ def sweep(robot, rx, joint: str, obs_names, neutral: dict,
         time.sleep(dt)
 
     # 回零位：保证下一个关节从同一零位起扫（否则零位漂移、几何不一致）。
-    # 用紧容差——近端关节残留 0.1° 就会把远端轴顶偏 ~0.5mm。
+    # 用紧容差——近端关节残留 0.1° 就会把远端轴顶偏 ~0.5mm。同样限速，避免重关节甩动。
     print("  回零位 ...")
-    move_to(robot, obs_names, neutral, tol=0.1)
+    move_to(robot, obs_names, neutral, tol=0.1, speed=speed)
 
 
 # --------------------------------------------------------------------------- #

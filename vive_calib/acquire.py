@@ -89,7 +89,8 @@ def record_zero_pose(rx: PoseReceiver, base_dev: str, probe_dev: str,
     Ts = []
     t0 = time.monotonic()
     while time.monotonic() - t0 < duration:
-        rx.poll(timeout=0.005)
+        while rx.poll(timeout=0.001) is not None:  # 排空队列，取最新
+            pass
         latest = rx.get_latest()
         if base_dev in latest and probe_dev in latest:
             Ts.append(rel_pose(latest, base_dev, probe_dev))
@@ -129,7 +130,9 @@ def sweep(robot, rx, joint: str, obs_names, neutral: dict,
         robot.send_action({f"{n}.pos": (zero + target if n == joint else neutral[n])
                            for n in obs_names})
         theta = robot.get_current_position()[joint] - zero  # 相对角（FK 用这个）
-        rx.poll(timeout=0.001)
+        # 排空接收队列（否则每帧只 poll 一包，缓存滞后→大量冻结）
+        while rx.poll(timeout=0.001) is not None:
+            pass
         latest = rx.get_latest()
         if base_dev in latest and probe_dev in latest:
             T = rel_pose(latest, base_dev, probe_dev)

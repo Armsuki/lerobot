@@ -105,15 +105,21 @@ def record_zero_pose(rx: PoseReceiver, base_dev: str, probe_dev: str,
 
 def sweep(robot, rx, joint: str, obs_names, neutral: dict,
           lo: float, hi: float, speed: float,
-          base_dev: str, probe_dev: str, csv_writer, settle: float = 0.5):
-    """目标关节「相对零位」从 lo 慢扫到 hi，其它锁 neutral，录 (t, θ相对, T2_in_T0)。"""
+          base_dev: str, probe_dev: str, csv_writer,
+          settle: float = 0.5, goto_speed: float = None):
+    """目标关节「相对零位」从 lo 慢扫到 hi，其它锁 neutral，录 (t, θ相对, T2_in_T0)。
+
+    speed      = 慢扫速度（度/秒），记录用。
+    goto_speed = 到位/回零的限速（度/秒），None=用 speed；重关节到位想快可设大一点。
+    """
     dt = 0.05  # ~20 Hz 控制
     zero = neutral[joint]  # 该关节零位编码器角
+    gs = goto_speed if goto_speed is not None else speed
 
     targets = dict(neutral)
     targets[joint] = zero + lo
     print(f"  到位 lo={lo}°（编码器 {zero + lo:.1f}°）...")
-    move_to(robot, obs_names, targets, speed=speed)
+    move_to(robot, obs_names, targets, speed=gs)
     time.sleep(settle)
 
     print(f"  扫 {lo}° -> {hi}°（相对零位）@ {speed}°/s ...")
@@ -135,7 +141,7 @@ def sweep(robot, rx, joint: str, obs_names, neutral: dict,
     # 回零位：保证下一个关节从同一零位起扫（否则零位漂移、几何不一致）。
     # 用紧容差——近端关节残留 0.1° 就会把远端轴顶偏 ~0.5mm。同样限速，避免重关节甩动。
     print("  回零位 ...")
-    move_to(robot, obs_names, neutral, tol=0.1, speed=speed)
+    move_to(robot, obs_names, neutral, tol=0.1, speed=gs)
 
 
 # --------------------------------------------------------------------------- #
@@ -148,7 +154,9 @@ def main():
     ap.add_argument("--joint", required=True, help="要扫的关节名，如 trunk_joint_1")
     ap.add_argument("--lo", type=float, default=-30.0, help="扫程下限（相对零位，度）")
     ap.add_argument("--hi", type=float, default=30.0, help="扫程上限（相对零位，度）")
-    ap.add_argument("--speed", type=float, default=5.0, help="扫速（度/秒）")
+    ap.add_argument("--speed", type=float, default=5.0, help="慢扫速度（度/秒）")
+    ap.add_argument("--goto-speed", type=float, default=None,
+                    help="到位/回零的限速（度/秒），默认=--speed；可设大一点省时间")
     ap.add_argument("--base-dev", default="WM0", help="基座 tracker 的 device 名")
     ap.add_argument("--probe-dev", default="WM1", help="探针 tracker 的 device 名")
     ap.add_argument("--port", type=int, default=12345, help="UDP 端口")
@@ -199,8 +207,9 @@ def main():
     with open(args.out, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["t", "theta", "tx", "ty", "tz", "qx", "qy", "qz", "qw"])
+        goto = args.goto_speed if args.goto_speed is not None else args.speed
         sweep(robot, rx, args.joint, obs_names, neutral, lo, hi, args.speed,
-              args.base_dev, args.probe_dev, w)
+              args.base_dev, args.probe_dev, w, goto_speed=goto)
     print(f"CSV 已写 {args.out}")
 
     try:

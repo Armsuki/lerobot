@@ -103,16 +103,19 @@ def main():
             if k0 in light_idx and k2 in light_idx:
                 c0 = data[:, light_idx[k0]]
                 c2 = data[:, light_idx[k2]]
-                print(f"  {tag}: 全程 ch0 均值 {c0.mean():.0f}, ch2 均值 {c2.mean():.0f}")
+                print(f"  {tag}: 全程 ch0 均值 {c0.mean():.2f}, ch2 均值 {c2.mean():.2f}")
+                if c0.mean() < 0.01 and c2.mean() < 0.01:
+                    print("    ⚠️ 两台都≈0：光计数没工作（sender sync 回调没生效）")
+                    continue
                 flags = []
                 for i in range(8):
                     m = (theta >= edges[i]) & (theta < edges[i + 1])
                     if m.sum() == 0:
                         continue
                     m0, m2 = c0[m].mean(), c2[m].mean()
-                    if m0 < 5 and m2 > 10:
+                    if m2 > 0.3 and m0 < 0.25 * m2:
                         flags.append(f"θ[{edges[i]:.0f},{edges[i+1]:.0f}] ch0被挡")
-                    elif m2 < 5 and m0 > 10:
+                    elif m0 > 0.3 and m2 < 0.25 * m0:
                         flags.append(f"θ[{edges[i]:.0f},{edges[i+1]:.0f}] ch2被挡")
                 print("    " + ("; ".join(flags) if flags else "（全程两台都正常）"))
 

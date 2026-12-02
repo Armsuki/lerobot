@@ -67,12 +67,12 @@ static light_count_t *get_count(SurviveObject *so) {
     return NULL;
 }
 
-static void light_cb(SurviveObject *so, int sensor_id, int acode, int timeinsweep,
-                     uint32_t timecode, uint32_t length, uint32_t lighthouse) {
-    // 先交给默认处理（保持位姿求解正常），再计数
-    survive_default_light_process(so, sensor_id, acode, timeinsweep, timecode, length, lighthouse);
+// V2 用 sync 钩子（Gen 2）；light/lightcap 是 Gen 1 的，V2 不会被调用
+static void sync_cb(SurviveObject *so, survive_channel channel, survive_timecode timeinsweep,
+                    bool ootx, bool gen) {
+    survive_default_sync_process(so, channel, timeinsweep, ootx, gen);
     light_count_t *c = get_count(so);
-    if (c && lighthouse < MAX_LH) c->light[lighthouse]++;
+    if (c && (uint32_t)channel < MAX_LH) c->light[channel]++;
 }
 
 static void pose_cb(SurviveObject *so, unsigned long timecode, const LinmathPose *pose) {
@@ -121,7 +121,7 @@ int main(int argc, char **argv) {
         close(sockfd); survive_close(ctx); return 1;
     }
 
-    survive_install_light_fn(ctx, light_cb);
+    survive_install_sync_fn(ctx, sync_cb);
     survive_install_pose_fn(ctx, pose_cb);
 
     // 主循环：survive_poll 返回 0 表示继续，非 0 退出

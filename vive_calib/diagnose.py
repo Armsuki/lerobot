@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""vive_calib/diagnose.py — 单次扫描 CSV 的遮挡/质量诊断（离线自跑）。
+
+用法：
+  python diagnose.py sweep_xxx.csv
+
+自动报告：
+  1. 场景健康 —— 三片 tracker 相对距离是否物理合理（>3m = 场景坏了）
+  2. 圆拟合残差 —— 是否达标（<2mm）
+  3. 各 tracker 跳变/冻结 —— 定位谁被挡（基座是锚点，一跳全错）
+  4. 残差随 θ 分段 —— 定位哪个角度段误差最大
+  5. 诊断总结
+"""
+import csv
+import sys
+
+import numpy as np
+
+from circle_fit import fit_circle
+
+
+def load(path):
+    with open(path) as f:
+        rows = list(csv.reader(f))
+    hdr = rows[0]
+    data = np.array([[float(x) for x in r] for r in rows[1:]], dtype=float)
+    return hdr, data
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("用法: python diagnose.py sweep_xxx.csv")
+        sys.exit(1)
+
+    path = sys.argv[1]
+    hdr, data = load(path)
+
+    print(f"=== 扫描诊断: {path} ===")
+    if len(data) == 0:
+        print("❌ 空 CSV（0 行）——采集没记到数据。")
+        print("   排查：① --base-dev/--probe-dev 的 WM 名对不对（重启 sender 会变）")
+        print("         ② --lo 是否 < --hi（顺序反了 while 循环不跑）")
+        print("         ③ sender 是否在推流、tracker 是否在跟踪")
+        return
+
+    t, theta = data[:, 0], data[:, 1]
+    pos = data[:, 2:5]
+    print(f"点数 {len(data)}  θ范围 [{theta.min():.1f},{theta.max():.1f}]°  时长 {t.max()-t.min():.1f}s")
+
+    # ---- 1. 场景健康 ----
+    B = P = C = None
+    scene_ok = True
+    if len(hdr) >= 18:
+        B, P, C = data[:, 9:12], data[:, 12:15], data[:, 15:18]
+        dpb = np.linalg.norm(P[0] - B[0])
+        dhb = np.linalg.norm(C[0] - B[0])
+        scene_ok = max(dpb, dhb) < 3.0
+        tag = "✅ 正常" if scene_ok else "❌ 异常(>3m=场景坏了)"
+        print(f"\n[场景健康] 探针-基座={dpb:.2f}m 头-基座={dhb:.2f}m  {tag}")
+        if not scene_ok:
+            print("           → 重跑 sender，保证 tracker 同时看到两台基站，等距离回到 ~1m")
+    else:
+        print("\n[场景健康] CSV 无 b/p/c 列（旧格式），跳过")
+
+    # ---- 2. 圆拟合 ----
+    c, n, r, rms = fit_circle(pos)
+    resid = np.linalg.norm(pos - c, axis=1) - r
+    rms_mm = rms * 1e3
+    ok = rms_mm < 2.0
+    print(f"\n[圆拟合] 半径={r:.4f}m 残差RMS={rms_mm:.2f}mm  {'✅ 达标(<2mm)' if ok else '❌ 超标(>2mm)'}")
+    print(f"         轴方向={np.round(n, 4)}")
+
+    # ---- 3. 各 tracker 跳变/冻结 ----
+    worst = None
+    if B is not None:
+        print("\n[各tracker跳变]  (定位谁被挡)")
+        for name, X in [("基座(锚点)", B), ("探针", P), ("头", C)]:
+            d = np.linalg.norm(np.diff(X, axis=0), axis=1)
+            nj = int((d > 5e-3).sum())
+            nf = int((d < 1e-5).sum())
+            print(f"  {name}: >5mm跳变 {nj:3d} 次, max {d.max()*1e3:6.1f}mm, 冻结 {nf}")
+            if worst is None or nj > worst[1]:
+                worst = (name, nj)
+
+    # ---- 4. 残差随 θ ----
+    print("\n[残差随θ分段]  (定位哪个角度误差大)")
+    edges = np.linspace(theta.min(), theta.max(), 9)
+    segs = []
+    for i in range(8):
+        m = (theta >= edges[i]) & (theta < edges[i + 1])
+        if m.sum() > 0:
+            rms_seg = np.sqrt(np.mean(resid[m] ** 2)) * 1e3
+            segs.append((edges[i], edges[i + 1], rms_seg))
+            print(f"  θ[{edges[i]:6.1f},{edges[i+1]:6.1f}]°: RMS={rms_seg:6.2f}mm")
+
+    # ---- 5. θ 平滑性（区分机器人 vs tracker）----
+    dth = np.diff(theta)
+    print(f"\n[θ平滑性] 步长均值={dth.mean():.3f}° 负步长={(dth < -0.5).sum()}次  "
+          f"停住={(np.abs(dth) < 0.02).sum()}次  （θ平滑=机器人没问题，遮挡在tracker侧）")
+
+    # ---- 6. 总结 ----
+    print("\n[诊断总结]")
+    if not scene_ok:
+        print("  ❌ 场景坏了：tracker 距离 >3m，先重跑 sender 修场景，再谈遮挡")
+    if not ok:
+        print(f"  ❌ 残差 {rms_mm:.1f}mm 超标")
+        if worst and worst[1] > 5:
+            extra = "（它是锚点，一跳全错，优先解决）" if "基座" in worst[0] else ""
+            print(f"  → 遮挡最严重: {worst[0]}（{worst[1]} 次跳变）{extra}")
+        if segs:
+            lo, hi, rr = max(segs, key=lambda s: s[2])
+            print(f"  → 最差角度段: θ[{lo:.1f},{hi:.1f}]°（{rr:.1f}mm），遮挡/抖动集中在这段")
+        print("  → 修法：挪基站（每关节可重摆）/ 调探针朝向 / 缩扫程避开死角")
+    else:
+        print("  ✅ 残差达标，此扫可用，继续下一个关节")
+
+
+if __name__ == "__main__":
+    main()

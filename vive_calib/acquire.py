@@ -165,6 +165,8 @@ def main():
     ap.add_argument("--speed", type=float, default=5.0, help="慢扫速度（度/秒）")
     ap.add_argument("--goto-speed", type=float, default=None,
                     help="到位/回零的限速（度/秒），默认=--speed；可设大一点省时间")
+    ap.add_argument("--settle", type=float, default=1.0,
+                    help="到位后等待稳定时间（秒）；重关节惯性大、到位会抖，可加大到 2~3")
     ap.add_argument("--base-dev", default="WM0", help="基座 tracker 的 device 名")
     ap.add_argument("--probe-dev", default="WM1", help="探针 tracker 的 device 名")
     ap.add_argument("--chest-dev", default=None,
@@ -223,7 +225,8 @@ def main():
         w.writerow(header)
         goto = args.goto_speed if args.goto_speed is not None else args.speed
         sweep(robot, rx, args.joint, obs_names, neutral, lo, hi, args.speed,
-              args.base_dev, args.probe_dev, w, goto_speed=goto, chest_dev=args.chest_dev)
+              args.base_dev, args.probe_dev, w, goto_speed=goto,
+              chest_dev=args.chest_dev, settle=args.settle)
     print(f"CSV 已写 {args.out}")
 
     try:

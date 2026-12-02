@@ -93,6 +93,29 @@ def main():
             segs.append((edges[i], edges[i + 1], rms_seg))
             print(f"  θ[{edges[i]:6.1f},{edges[i+1]:6.1f}]°: RMS={rms_seg:6.2f}mm")
 
+    # ---- 4.5 基站信号诊断（哪台基站扫到哪个角度被挡）----
+    light_idx = {name: i for i, name in enumerate(hdr)
+                 if name in ("b_ch0", "b_ch2", "p_ch0", "p_ch2")}
+    if light_idx:
+        print("\n[基站信号诊断]  (ch0/ch2 = 两台基站；某段某台掉到≈0 = 那台基站被挡)")
+        for tag, prefix in [("基座", "b"), ("探针", "p")]:
+            k0, k2 = f"{prefix}_ch0", f"{prefix}_ch2"
+            if k0 in light_idx and k2 in light_idx:
+                c0 = data[:, light_idx[k0]]
+                c2 = data[:, light_idx[k2]]
+                print(f"  {tag}: 全程 ch0 均值 {c0.mean():.0f}, ch2 均值 {c2.mean():.0f}")
+                flags = []
+                for i in range(8):
+                    m = (theta >= edges[i]) & (theta < edges[i + 1])
+                    if m.sum() == 0:
+                        continue
+                    m0, m2 = c0[m].mean(), c2[m].mean()
+                    if m0 < 5 and m2 > 10:
+                        flags.append(f"θ[{edges[i]:.0f},{edges[i+1]:.0f}] ch0被挡")
+                    elif m2 < 5 and m0 > 10:
+                        flags.append(f"θ[{edges[i]:.0f},{edges[i+1]:.0f}] ch2被挡")
+                print("    " + ("; ".join(flags) if flags else "（全程两台都正常）"))
+
     # ---- 5. θ 平滑性（区分机器人 vs tracker）----
     dth = np.diff(theta)
     print(f"\n[θ平滑性] 步长均值={dth.mean():.3f}° 负步长={(dth < -0.5).sum()}次  "

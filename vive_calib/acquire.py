@@ -134,6 +134,7 @@ def sweep(robot, rx, joint: str, obs_names, neutral: dict,
         while rx.poll(timeout=0.001) is not None:
             pass
         latest = rx.get_latest()
+        light = rx.get_light()
         if base_dev in latest and probe_dev in latest:
             T = rel_pose(latest, base_dev, probe_dev)
             pos, quat = matrix_to_pose(T)
@@ -142,6 +143,8 @@ def sweep(robot, rx, joint: str, obs_names, neutral: dict,
             row += list(latest[base_dev][2]) + list(latest[probe_dev][2])
             if chest_dev and chest_dev in latest:
                 row += list(latest[chest_dev][2])
+            # 遮挡诊断：基座/探针各自看到的 ch0/ch2 光命中数
+            row += list(light.get(base_dev, (0, 0))) + list(light.get(probe_dev, (0, 0)))
             csv_writer.writerow(row)
         target += speed * dt
         time.sleep(dt)
@@ -222,6 +225,7 @@ def main():
                   "b_x", "b_y", "b_z", "p_x", "p_y", "p_z"]
         if args.chest_dev:
             header += ["c_x", "c_y", "c_z"]
+        header += ["b_ch0", "b_ch2", "p_ch0", "p_ch2"]  # 遮挡诊断：光命中数
         w.writerow(header)
         goto = args.goto_speed if args.goto_speed is not None else args.speed
         sweep(robot, rx, args.joint, obs_names, neutral, lo, hi, args.speed,

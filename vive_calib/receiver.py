@@ -15,8 +15,8 @@ import socket
 import struct
 import time
 
-MSG_FORMAT = "<16s d I 7f"
-MSG_SIZE = struct.calcsize(MSG_FORMAT)  # 56
+MSG_FORMAT = "<16s d I 7f 2I"   # dev(16) ts(double) seq(uint32) pos(3f) quat(4f) light_ch0(uint32) light_ch2(uint32)
+MSG_SIZE = struct.calcsize(MSG_FORMAT)  # 64
 
 # seq 大幅回退视为 sender 重启（>2^30），重置该设备的序号水位
 _SEQ_RESET_THRESHOLD = 1 << 30
@@ -29,6 +29,7 @@ class PoseReceiver:
         self.sock.bind((bind_ip, port))
         self.last_seq = {}   # dev -> 已见最大序号
         self.latest = {}     # dev -> (ts, seq, pos, quat)
+        self.light = {}      # dev -> (ch0_hits, ch2_hits) 遮挡诊断用
 
     def poll(self, timeout=None):
         """收一包。返回 (dev, ts, seq, pos, quat)；超时/坏包/乱序返回 None。"""
@@ -41,7 +42,7 @@ class PoseReceiver:
         if len(data) != MSG_SIZE:
             return None  # 长度不对，丢弃
 
-        dev_b, ts, seq, px, py, pz, qx, qy, qz, qw = struct.unpack(MSG_FORMAT, data)
+        dev_b, ts, seq, px, py, pz, qx, qy, qz, qw, ch0, ch2 = struct.unpack(MSG_FORMAT, data)
         dev = dev_b.split(b"\0", 1)[0].decode("ascii", "replace")
 
         last = self.last_seq.get(dev, -1)
@@ -54,11 +55,16 @@ class PoseReceiver:
         self.last_seq[dev] = seq
         pos, quat = (px, py, pz), (qx, qy, qz, qw)
         self.latest[dev] = (ts, seq, pos, quat)
+        self.light[dev] = (ch0, ch2)
         return (dev, ts, seq, pos, quat)
 
     def get_latest(self):
         """当前每台设备的最新位姿 {dev: (ts, seq, pos, quat)}。"""
         return dict(self.latest)
+
+    def get_light(self):
+        """当前每台设备的光命中数 {dev: (ch0_hits, ch2_hits)}，遮挡诊断用。"""
+        return dict(self.light)
 
 
 def main():

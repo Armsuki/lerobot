@@ -67,10 +67,10 @@ static light_count_t *get_count(SurviveObject *so) {
     return NULL;
 }
 
-// V2 用 sync 钩子（Gen 2）；light/lightcap 是 Gen 1 的，V2 不会被调用
-static void sync_cb(SurviveObject *so, survive_channel channel, survive_timecode timeinsweep,
-                    bool ootx, bool gen) {
-    survive_default_sync_process(so, channel, timeinsweep, ootx, gen);
+// V2 用 sweep 钩子（Gen 2 的扫描数据，~90Hz×传感器，挡了会真掉到 0）；sync 是 OOTX 身份包、信号强不反映遮挡
+static void sweep_cb(SurviveObject *so, survive_channel channel, int sensor_id,
+                     survive_timecode timecode, bool flag) {
+    survive_default_sweep_process(so, channel, sensor_id, timecode, flag);
     light_count_t *c = get_count(so);
     if (c && (uint32_t)channel < MAX_LH) c->light[channel]++;
 }
@@ -121,7 +121,7 @@ int main(int argc, char **argv) {
         close(sockfd); survive_close(ctx); return 1;
     }
 
-    survive_install_sync_fn(ctx, sync_cb);
+    survive_install_sweep_fn(ctx, sweep_cb);
     survive_install_pose_fn(ctx, pose_cb);
 
     // 主循环：survive_poll 返回 0 表示继续，非 0 退出

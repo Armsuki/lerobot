@@ -66,9 +66,17 @@ def main():
     c, n, r, rms = fit_circle(pos)
     resid = np.linalg.norm(pos - c, axis=1) - r
     rms_mm = rms * 1e3
-    ok = rms_mm < 2.0
-    print(f"\n[圆拟合] 半径={r:.4f}m 残差RMS={rms_mm:.2f}mm  {'✅ 达标(<2mm)' if ok else '❌ 超标(>2mm)'}")
-    print(f"         轴方向={np.round(n, 4)}")
+    arc_rad = np.deg2rad(theta.max() - theta.min())
+    rel_resid = (rms / r) if r > 1e-6 else float('inf')   # 相对残差 = 残差/半径
+    axis_err_deg = np.degrees(rel_resid / arc_rad) if arc_rad > 1e-6 else float('inf')  # 轴方向误差估计
+    print(f"\n[圆拟合] 半径={r:.4f}m 残差RMS={rms_mm:.2f}mm 轴={np.round(n, 4)}")
+    print(f"         相对残差={rel_resid*100:.2f}%  轴方向误差(估)={axis_err_deg:.3f}°")
+    ok_rel = rel_resid < 0.005
+    ok_abs = rms_mm < 2.0
+    ok = ok_rel and ok_abs
+    print(f"         合格判定: 相对残差{'✅' if ok_rel else '❌'}(<0.5%) 残差{'✅' if ok_abs else '❌'}(<2mm)  →  {'✅ 合格' if ok else '❌ 不合格'}")
+    if r < 0.1 and not ok_rel:
+        print("          ⚠️ 半径<0.1m（腕部/近端关节可能正常），但相对残差超标=圆太小、轴不可信")
 
     # ---- 3. 各 tracker 跳变/冻结 ----
     worst = None
@@ -129,16 +137,18 @@ def main():
     if not scene_ok:
         print("  ❌ 场景坏了：tracker 距离 >3m，先重跑 sender 修场景，再谈遮挡")
     if not ok:
-        print(f"  ❌ 残差 {rms_mm:.1f}mm 超标")
+        if not ok_rel:
+            print(f"  ❌ 相对残差 {rel_resid*100:.2f}% 超标(>0.5%)——轴误差~{axis_err_deg:.2f}°，圆太小或噪声大")
+        if not ok_abs:
+            print(f"  ❌ 残差 {rms_mm:.1f}mm 超标(>2mm)")
         if worst and worst[1] > 5:
             extra = "（它是锚点，一跳全错，优先解决）" if "基座" in worst[0] else ""
             print(f"  → 遮挡最严重: {worst[0]}（{worst[1]} 次跳变）{extra}")
         if segs:
             lo, hi, rr = max(segs, key=lambda s: s[2])
-            print(f"  → 最差角度段: θ[{lo:.1f},{hi:.1f}]°（{rr:.1f}mm），遮挡/抖动集中在这段")
-        print("  → 修法：挪基站（每关节可重摆）/ 调探针朝向 / 缩扫程避开死角")
+            print(f"  → 最差角度段: θ[{lo:.1f},{hi:.1f}]°（{rr:.1f}mm）")
     else:
-        print("  ✅ 残差达标，此扫可用，继续下一个关节")
+        print(f"  ✅ 合格（半径{r:.3f}m、相对残差{rel_resid*100:.2f}%、轴误差~{axis_err_deg:.3f}°），此扫可用")
 
 
 if __name__ == "__main__":

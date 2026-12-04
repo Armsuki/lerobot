@@ -91,7 +91,7 @@ def main():
             print("\033[2J\033[H")  # 清屏
             print("=== 基站摆放实时监测 ===（边挪边看）")
             print()
-            if mpb is None:
+            if mpb is None or mhb is None:
                 print("  等待位姿数据...")
             else:
                 flag = "✅ 稳定" if spb < 0.02 else ("⚠️ 偏抖" if spb < 0.05 else "❌ 漂")

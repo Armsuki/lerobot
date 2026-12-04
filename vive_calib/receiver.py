@@ -17,6 +17,7 @@ import time
 
 MSG_FORMAT = "<16s d I 7f 2I"   # dev(16) ts(double) seq(uint32) pos(3f) quat(4f) light_ch0(uint32) light_ch2(uint32)
 MSG_SIZE = struct.calcsize(MSG_FORMAT)  # 64
+MAX_DEVICES = 8  # 最多跟踪的设备数（3 片 tracker + 余量），防未知/损坏包无限增长状态
 
 # seq 大幅回退视为 sender 重启（>2^30），重置该设备的序号水位
 _SEQ_RESET_THRESHOLD = 1 << 30
@@ -44,6 +45,10 @@ class PoseReceiver:
 
         dev_b, ts, seq, px, py, pz, qx, qy, qz, qw, ch0, ch2 = struct.unpack(MSG_FORMAT, data)
         dev = dev_b.split(b"\0", 1)[0].decode("ascii", "replace")
+
+        # 设备名上限：拒绝超出上限的未知设备，防止恶意/损坏 UDP 包无限增长字典
+        if dev not in self.last_seq and len(self.last_seq) >= MAX_DEVICES:
+            return None
 
         last = self.last_seq.get(dev, -1)
         if seq <= last:

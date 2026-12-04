@@ -18,6 +18,7 @@ import time
 MSG_FORMAT = "<16s d I 7f 2I"   # dev(16) ts(double) seq(uint32) pos(3f) quat(4f) light_ch0(uint32) light_ch2(uint32)
 MSG_SIZE = struct.calcsize(MSG_FORMAT)  # 64
 MAX_DEVICES = 8  # 最多跟踪的设备数（3 片 tracker + 余量），防未知/损坏包无限增长状态
+DEVICE_TTL = 10.0  # 设备久未出现(秒)则驱逐，防恶意包永久占满名额
 
 # seq 大幅回退视为 sender 重启（>2^30），重置该设备的序号水位
 _SEQ_RESET_THRESHOLD = 1 << 30
@@ -31,6 +32,7 @@ class PoseReceiver:
         self.last_seq = {}   # dev -> 已见最大序号
         self.latest = {}     # dev -> (ts, seq, pos, quat)
         self.light = {}      # dev -> (ch0_hits, ch2_hits) 遮挡诊断用
+        self.last_seen = {}  # dev -> 最后出现时间(monotonic)，用于 TTL 驱逐
 
     def poll(self, timeout=None):
         """收一包。返回 (dev, ts, seq, pos, quat)；超时/坏包/乱序返回 None。"""
@@ -46,9 +48,11 @@ class PoseReceiver:
         dev_b, ts, seq, px, py, pz, qx, qy, qz, qw, ch0, ch2 = struct.unpack(MSG_FORMAT, data)
         dev = dev_b.split(b"\0", 1)[0].decode("ascii", "replace")
 
-        # 设备名上限：拒绝超出上限的未知设备，防止恶意/损坏 UDP 包无限增长字典
+        # 设备名上限：先按 TTL 驱逐久未出现的设备，再拒绝超上限的未知设备
         if dev not in self.last_seq and len(self.last_seq) >= MAX_DEVICES:
-            return None
+            self._evict_stale()
+            if len(self.last_seq) >= MAX_DEVICES:
+                return None
 
         last = self.last_seq.get(dev, -1)
         if seq <= last:
@@ -58,10 +62,21 @@ class PoseReceiver:
                 return None  # 乱序或重复，丢弃
 
         self.last_seq[dev] = seq
+        self.last_seen[dev] = time.monotonic()
         pos, quat = (px, py, pz), (qx, qy, qz, qw)
         self.latest[dev] = (ts, seq, pos, quat)
         self.light[dev] = (ch0, ch2)
         return (dev, ts, seq, pos, quat)
+
+    def _evict_stale(self):
+        """驱逐久未出现的设备（TTL），让正常设备能重新占位。"""
+        now = time.monotonic()
+        for d in list(self.last_seen):
+            if now - self.last_seen[d] > DEVICE_TTL:
+                self.last_seq.pop(d, None)
+                self.latest.pop(d, None)
+                self.light.pop(d, None)
+                self.last_seen.pop(d, None)
 
     def get_latest(self):
         """当前每台设备的最新位姿 {dev: (ts, seq, pos, quat)}。"""

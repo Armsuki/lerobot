@@ -37,8 +37,8 @@ def main():
     rx = PoseReceiver("0.0.0.0", args.port)
     print(f"实时监测中（Ctrl+C 退出）—— 边挪基站边看下方两个指标")
 
-    # 滚动窗口（最近 ~2 秒）用于算距离稳定性
-    win = 2.0
+    # 滚动窗口（最近 ~3 秒）用于算距离稳定性；须大于 5 个采样点（sleep 0.5s × 6）
+    win = 3.0
     hist = {"pb": deque(), "hb": deque()}
 
     try:

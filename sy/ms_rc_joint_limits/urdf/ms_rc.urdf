@@ -1,0 +1,927 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="ms_rc">
+  <link
+    name="base_link">
+    <inertial>
+      <origin
+        xyz="0 -0.3801501 0.1086517"
+        rpy="0 0 0" />
+      <mass
+        value="1.9081" />
+      <inertia
+        ixx="0.0428563785947423"
+        ixy="3.19692373183032E-09"
+        ixz="-1.25244007845862E-10"
+        iyy="0.0646643891707765"
+        iyz="1.93980131499057E-05"
+        izz="0.0350255658960038" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/base_link.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/base_link.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="torso_Link1">
+    <inertial>
+      <origin
+        xyz="-0.0009651 0.0005522 0.0624089"
+        rpy="0 0 0" />
+      <mass
+        value="1.10773" />
+      <inertia
+        ixx="3.09276007979392E-05"
+        ixy="5.57289264610843E-09"
+        ixz="-2.44766102717327E-09"
+        iyy="3.94327722919178E-05"
+        iyz="9.48143615168833E-08"
+        izz="5.58874098094657E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/torso_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/torso_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="torso_j1"
+    type="revolute">
+    <origin
+      xyz="0 -0.975 0.0850000000000001"
+      rpy="-1.5707963267949 0 3.14159265358979" />
+    <parent
+      link="base_link" />
+    <child
+      link="torso_Link1" />
+    <axis
+      xyz="1 0 0" />
+    <!-- 模组参数：直径 52 mm，长度 61.2 mm，质量 437 g，速比 36:1，最大功率 60 W，峰值扭矩 10 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-1.570796326794897" upper="1.570796326794897" effort="6.6" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="torso_Link2">
+    <inertial>
+      <origin
+        xyz="0.0023458 0.1223921 -0.0185893"
+        rpy="0 0 0" />
+      <mass
+        value="1.70834" />
+      <inertia
+        ixx="0.000327028468432785"
+        ixy="-4.75702431368745E-10"
+        ixz="1.27471584517759E-07"
+        iyy="0.00086844109956288"
+        iyz="2.83792468108395E-07"
+        izz="0.00103201017847812" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/torso_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/torso_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="torso_j2"
+    type="revolute">
+    <origin
+      xyz="0 -1.50000000000011E-05 0.1942"
+      rpy="1.5707963267949 0 0" />
+    <parent
+      link="torso_Link1" />
+    <child
+      link="torso_Link2" />
+    <axis
+      xyz="0 1 0" />
+    <!-- 模组参数：直径 52 mm，长度 67.6 mm，质量 390 g，速比 36:1，最大功率 60 W，峰值扭矩 10 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-0.7853981633974483" upper="1.047197551196598" effort="6.6" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="larm_Link0">
+    <inertial>
+      <origin
+        xyz="-0.0000092 0 -0.0816041"
+        rpy="0 0 0" />
+      <mass
+        value="0.507" />
+      <inertia
+        ixx="8.15353019221109E-06"
+        ixy="1.24046643782749E-11"
+        ixz="2.4859564337675E-10"
+        iyy="1.1045819294277E-05"
+        iyz="6.25354425751827E-12"
+        izz="1.05553266649266E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link0.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link0.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="larm_j0"
+    type="revolute">
+    <origin
+      xyz="-0.1355 0.143422322079496 -0.00470000000000095"
+      rpy="0 -1.5707963267949 3.141592653589793" />
+    <parent
+      link="torso_Link2" />
+    <child
+      link="larm_Link0" />
+    <axis
+      xyz="0 0 1" />
+    <!-- 模组参数：直径 52 mm，长度 67.6 mm，质量 390 g，速比 36:1，最大功率 60 W，峰值扭矩 10 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-2.792526803190927" upper="2.792526803190927" effort="6.6" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="larm_Link1">
+    <inertial>
+      <origin
+        xyz="0.000002 -0.0634789 0.0333276"
+        rpy="0 0 0" />
+      <mass
+        value="0.44" />
+      <inertia
+        ixx="7.26902604147054E-05"
+        ixy="-1.3424608673546E-09"
+        ixz="-1.96776460220905E-09"
+        iyy="4.89042799916537E-05"
+        iyz="2.28345653369479E-10"
+        izz="7.35484684555123E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="larm_j1"
+    type="revolute">
+    <origin
+      xyz="0.0333300000000006 0 -0.0945"
+      rpy="3.14159265358979 1.5707963267949 0" />
+    <parent
+      link="larm_Link0" />
+    <child
+      link="larm_Link1" />
+    <axis
+      xyz="0 0 1" />
+    <!-- 模组参数：直径 52 mm，长度 61.2 mm，质量 437 g，速比 36:1，最大功率 60 W，峰值扭矩 10 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-1.570796326794897" upper="0.3490658503988659" effort="6.6" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="larm_Link2">
+    <inertial>
+      <origin
+        xyz="0.0262704 0.0000062 0.0000064"
+        rpy="0 0 0" />
+      <mass
+        value="0.527" />
+      <inertia
+        ixx="1.26017793654743E-05"
+        ixy="1.72276034224336E-09"
+        ixz="1.73549135631092E-10"
+        iyy="3.6249390384039E-05"
+        iyz="-1.44516901987436E-06"
+        izz="3.61747767063139E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="larm_j2"
+    type="revolute">
+    <origin
+      xyz="0 -0.2098 0.0333300000000005"
+      rpy="0.768846286495081 0 -1.5707963267949" />
+    <parent
+      link="larm_Link1" />
+    <child
+      link="larm_Link2" />
+    <axis
+      xyz="1 0 0" />
+    <!-- 模组参数：直径 52 mm，长度 67.6 mm，质量 390 g，速比 36:1，最大功率 60 W，峰值扭矩 10 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-3.490658503988659" upper="3.490658503988659" effort="6.6" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="larm_Link3">
+    <inertial>
+      <origin
+        xyz="0.0000238 -0.0856293 -0.0269382"
+        rpy="0 0 0" />
+      <mass
+        value="0.408461901433468804" />
+      <inertia
+        ixx="0.00023478988444932"
+        ixy="5.5376706196209E-09"
+        ixz="8.28384998361385E-08"
+        iyy="0.000279193728489261"
+        iyz="-1.10631664565492E-07"
+        izz="0.000127817182879753" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 -0.103 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 -0.103 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="larm_j3"
+    type="revolute">
+    <origin
+      xyz="0.0445 -3.476532561486923e-05 -3.593566661334723e-05"
+      rpy="-3.14159265358979 -0.768846286495081 -1.5707963267949" />
+    <parent
+      link="larm_Link2" />
+    <child
+      link="larm_Link3" />
+    <axis
+      xyz="0 0 1" />
+    <!-- 模组参数：直径 52 mm，长度 61.2 mm，质量 437 g，速比 36:1，最大功率 60 W，峰值扭矩 10 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-1.919862177193763" upper="1.919862177193763" effort="6.6" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="larm_Link4">
+    <inertial>
+      <origin
+        xyz="0.0548547 0.0006581 -0.1013984"
+        rpy="0 0 0" />
+      <mass
+        value="0.4067" />
+      <inertia
+        ixx="0.00016088760489363"
+        ixy="-1.07817599399375E-07"
+        ixz="5.54447535601529E-06"
+        iyy="0.000170483677424676"
+        iyz="2.07751354926258E-07"
+        izz="0.000161816239469551" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="larm_j4"
+    type="revolute">
+    <origin
+      xyz="0 -0.1195 -0.09375"
+      rpy="-1.5707963267949 -1.5707963267949 0" />
+    <parent
+      link="larm_Link3" />
+    <child
+      link="larm_Link4" />
+    <axis
+      xyz="0 0 1" />
+    <!-- 模组参数：直径 40 mm，长度 56.4 mm，质量 189 g，速比 36:1，最大功率 36 W，峰值扭矩 2.2 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-2.617993877991494" upper="2.617993877991494" effort="1.0" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="larm_Link5">
+    <inertial>
+      <origin
+        xyz="0.0480627 -0.0000368 0.0680053"
+        rpy="0 0 0" />
+      <mass
+        value="0.136" />
+      <inertia
+        ixx="1.4099689895737E-05"
+        ixy="1.68103265456622E-09"
+        ixz="-7.72819270113736E-06"
+        iyy="2.19715282069392E-05"
+        iyz="-1.64996583334873E-09"
+        izz="1.18270331920593E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0.07049999999999999"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link5.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0.07049999999999999"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="larm_j5"
+    type="revolute">
+    <origin
+      xyz="0.05999568291623703 0.0007197439921650876 -0.1800000000000001"
+      rpy="-3.12068143576625 0 -3.12959663267551" />
+    <parent
+      link="larm_Link4" />
+    <child
+      link="larm_Link5" />
+    <axis
+      xyz="1 0 0" />
+    <!-- 模组参数：直径 40 mm，长度 56.4 mm，质量 189 g，速比 36:1，最大功率 36 W，峰值扭矩 2.2 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-1.919862177193763" upper="1.919862177193763" effort="1.0" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="larm_Link6">
+    <inertial>
+      <origin
+        xyz="0 -0.00112 0"
+        rpy="0 0 0" />
+      <mass
+        value="0.00169" />
+      <inertia
+        ixx="2.00971748807197E-08"
+        ixy="7.70027602104442E-22"
+        ixz="-7.09776218650477E-21"
+        iyy="3.9213327806642E-08"
+        iyz="-1.4018384937301E-21"
+        izz="2.00971748807425E-08" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link6.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/larm_Link6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="larm_j6"
+    type="revolute">
+    <origin
+      xyz="0.06449999999999979 0 0.06630000000000079"
+      rpy="-1.5707963267949 0 -0.491962101464556" />
+    <parent
+      link="larm_Link5" />
+    <child
+      link="larm_Link6" />
+    <axis
+      xyz="0 1 0" />
+    <!-- 模组参数：直径 32 mm，长度 34.2 mm，质量 86 g，速比 6:1，最大功率 35 W，峰值扭矩 0.48 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-5.235987755982989" upper="5.235987755982989" effort="0.2" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="rarm_Link0">
+    <inertial>
+      <origin
+        xyz="-0.0000092 0 0.0816041"
+        rpy="0 0 0" />
+      <mass
+        value="0.507" />
+      <inertia
+        ixx="8.15354537244518E-06"
+        ixy="7.44704200675652E-11"
+        ixz="-2.47174790307274E-10"
+        iyy="1.10458607302325E-05"
+        iyz="9.29714380891144E-12"
+        izz="1.05553803268182E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link0.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link0.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="rarm_j0"
+    type="revolute">
+    <origin
+      xyz="0.1355 0.143422322079496 -0.00470000000000095"
+      rpy="0 -1.5707963267949 3.141592653589793" />
+    <parent
+      link="torso_Link2" />
+    <child
+      link="rarm_Link0" />
+    <axis
+      xyz="0 0 1" />
+    <!-- 模组参数：直径 52 mm，长度 67.6 mm，质量 390 g，速比 36:1，最大功率 60 W，峰值扭矩 10 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-2.792526803190927" upper="2.792526803190927" effort="6.6" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="rarm_Link1">
+    <inertial>
+      <origin
+        xyz="-0.000002 -0.0634789 -0.0333024"
+        rpy="0 0 0" />
+      <mass
+        value="0.44" />
+      <inertia
+        ixx="7.26904530568806E-05"
+        ixy="1.35885150022959E-09"
+        ixz="1.96373913011104E-09"
+        iyy="4.8904333537845E-05"
+        iyz="2.26620654632814E-10"
+        izz="7.35486515356358E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="rarm_j1"
+    type="revolute">
+    <origin
+      xyz="-0.0332999999999994 0 0.0945"
+      rpy="3.14159265358979 1.5707963267949 0" />
+    <parent
+      link="rarm_Link0" />
+    <child
+      link="rarm_Link1" />
+    <axis
+      xyz="0 0 1" />
+    <!-- 模组参数：直径 52 mm，长度 61.2 mm，质量 437 g，速比 36:1，最大功率 60 W，峰值扭矩 10 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-0.3490658503988659" upper="1.570796326794897" effort="6.6" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="rarm_Link2">
+    <inertial>
+      <origin
+        xyz="0.0317218 -0.0019287 -0.0000577"
+        rpy="0 0 0" />
+      <mass
+        value="0.5252" />
+      <inertia
+        ixx="1.26005388994213E-05"
+        ixy="-6.83771656761215E-11"
+        ixz="1.77887462027433E-09"
+        iyy="3.62699672959811E-05"
+        iyz="-1.44390958912255E-06"
+        izz="3.61519478388515E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="rarm_j2"
+    type="revolute">
+    <origin
+      xyz="0 -0.2098 -0.0332999999999995"
+      rpy="0.768846286495081 0 -1.5707963267949" />
+    <parent
+      link="rarm_Link1" />
+    <child
+      link="rarm_Link2" />
+    <axis
+      xyz="1 0 0" />
+    <!-- 模组参数：直径 52 mm，长度 67.6 mm，质量 390 g，速比 36:1，最大功率 60 W，峰值扭矩 10 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-3.490658503988659" upper="3.490658503988659" effort="6.6" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="rarm_Link3">
+    <inertial>
+      <origin
+        xyz="0.0000221 -0.0856347 0.0269803"
+        rpy="0 0 0" />
+      <mass
+        value="0.408461901433468804" />
+      <inertia
+        ixx="0.000170741066014184"
+        ixy="5.31578665395831E-09"
+        ixz="-8.81080657201226E-08"
+        iyy="0.000189026880038449"
+        iyz="9.71198108193604E-07"
+        izz="0.000101380718470002" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 -0.103 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link3_with_CD05_02_009.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.63921568627451 0.63921568627451 0.63921568627451 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 -0.103 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link3_with_CD05_02_009.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="rarm_j3"
+    type="revolute">
+    <origin
+      xyz="0.0445 -3.476532561461583e-05 -3.59356666137928e-05"
+      rpy="0 0.768846286495081 1.5707963267949" />
+    <parent
+      link="rarm_Link2" />
+    <child
+      link="rarm_Link3" />
+    <axis
+      xyz="0 0 1" />
+    <!-- 模组参数：直径 52 mm，长度 61.2 mm，质量 437 g，速比 36:1，最大功率 60 W，峰值扭矩 10 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-1.919862177193763" upper="1.919862177193763" effort="6.6" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="rarm_Link4">
+    <inertial>
+      <origin
+        xyz="0.0548797 0.0006584 0.1014628"
+        rpy="0 0 0" />
+      <mass
+        value="0.4064" />
+      <inertia
+        ixx="0.000160880006157324"
+        ixy="-1.12249825106913E-07"
+        ixz="-5.54422278421168E-06"
+        iyy="0.000170486476669082"
+        iyz="-2.09114138045838E-07"
+        izz="0.000161811531038403" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="rarm_j4"
+    type="revolute">
+    <origin
+      xyz="0 -0.1195 0.09375"
+      rpy="1.5707963267949 1.5707963267949 0" />
+    <parent
+      link="rarm_Link3" />
+    <child
+      link="rarm_Link4" />
+    <axis
+      xyz="0 0 1" />
+    <!-- 模组参数：直径 40 mm，长度 56.4 mm，质量 189 g，速比 36:1，最大功率 36 W，峰值扭矩 2.2 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-2.617993877991494" upper="2.617993877991494" effort="1.0" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="rarm_Link5">
+    <inertial>
+      <origin
+        xyz="0.0480627 -0.0000368 -0.0680053"
+        rpy="0 0 0" />
+      <mass
+        value="0.136" />
+      <inertia
+        ixx="1.4099640415863E-05"
+        ixy="1.74393067887782E-09"
+        ixz="7.72818382535648E-06"
+        iyy="2.19716972144736E-05"
+        iyz="1.57327371790245E-09"
+        izz="1.18269247058933E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 -0.07049999999999999"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link5.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="1 1 1 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 -0.07049999999999999"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="rarm_j5"
+    type="revolute">
+    <origin
+      xyz="0.05999568291623703 0.0007197439921650876 0.1800000000000011"
+      rpy="3.12068143576625 0 -3.12959663267551" />
+    <parent
+      link="rarm_Link4" />
+    <child
+      link="rarm_Link5" />
+    <axis
+      xyz="1 0 0" />
+    <!-- 模组参数：直径 40 mm，长度 56.4 mm，质量 189 g，速比 36:1，最大功率 36 W，峰值扭矩 2.2 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-1.919862177193763" upper="1.919862177193763" effort="1.0" velocity="5.23598775598299" />
+  </joint>
+  <link
+    name="rarm_Link6">
+    <inertial>
+      <origin
+        xyz="0 -0.00112 0"
+        rpy="0 0 0" />
+      <mass
+        value="0.00169" />
+      <inertia
+        ixx="2.00971748807196E-08"
+        ixy="9.32387646712116E-22"
+        ixz="7.12139741848005E-21"
+        iyy="3.92133278066417E-08"
+        iyz="1.38446770086649E-21"
+        izz="2.00971748807424E-08" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link6.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.686274509803922 0.372549019607843 0.16078431372549 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://ms_rc/meshes/rarm_Link6.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="rarm_j6"
+    type="revolute">
+    <origin
+      xyz="0.06449999999999979 0 -0.06629999999999879"
+      rpy="1.5707963267949 0 -0.491962101464554" />
+    <parent
+      link="rarm_Link5" />
+    <child
+      link="rarm_Link6" />
+    <axis
+      xyz="0 1 0" />
+    <!-- 模组参数：直径 32 mm，长度 34.2 mm，质量 86 g，速比 6:1，最大功率 35 W，峰值扭矩 0.48 N·m。下方限值取额定扭矩和额定转速 50 rpm。 -->
+    <limit lower="-5.235987755982989" upper="5.235987755982989" effort="0.2" velocity="5.23598775598299" />
+  </joint>
+</robot>

@@ -85,13 +85,14 @@ def fit_circle(points, resolve_sign: bool = True):
     dist = np.linalg.norm(P - center, axis=1)
     rms = float(np.sqrt(np.mean((dist - r) ** 2)))
 
-    # 用扫描方向定轴正负号：速度 v ≈ ω × (p0 - center) 应沿切线方向。
-    # 用相隔 ~1/8 扫程的两点估切线（密采样下相邻点差 ~1mm 会被噪声淹没）。
-    if resolve_sign and P.shape[0] >= 2:
-        step = max(1, P.shape[0] // 8)
-        tangent = P[step] - P[0]
-        r_vec = P[0] - center
-        if np.dot(np.cross(normal, r_vec), tangent) < 0:
+    # 用扫描方向定轴正负号：投影角应随点序（θ 递增）单调变化。
+    # 用全部点的投影角斜率判方向，比"首尾两点切线"稳健——扫描起始段常有点
+    # 逆着走（机器人还没就位 lo），首点切线会被带偏导致符号判反。
+    if resolve_sign and P.shape[0] >= 3:
+        rel = P - center
+        ang = np.unwrap(np.arctan2(rel @ u[1], rel @ u[0]))
+        slope = np.polyfit(np.arange(len(ang)), ang, 1)[0]
+        if slope < 0:  # 投影角随 θ 递减 = 顺时针 = normal 方向反了
             normal = -normal
 
     return center, normal, float(r), rms

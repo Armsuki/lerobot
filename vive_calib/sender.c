@@ -8,6 +8,7 @@
 //       sender.c -L<libsurvive>/bin -Wl,-rpath,<libsurvive>/bin -lsurvive -lm -lpthread -o sender
 
 #include <arpa/inet.h>
+#include <math.h>
 #include <netinet/in.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -22,14 +23,16 @@
 #define JETSON_IP   "192.168.1.100"  // Jetson 的 IP；本机回环测试改成 "127.0.0.1"
 #define JETSON_PORT 12345            // 与 receiver.py 约定一致
 // -----------------------
+// 注意：挪基站后要【重启 sender】才能重新求解（场景求解器启动时解一次就锁死）。
 
-// 固定长度二进制消息（与 receiver.py 的 "<16s d I 7f 2I" 字节对齐，共 64 字节）：
+// 固定长度二进制消息（与 receiver.py 的 "<16s d I 7f 2I f" 字节对齐，共 68 字节）：
 //   dev[16]  设备名（"WM0" 等，\0 补齐）
 //   ts       double 单调时钟秒
 //   seq      uint32 全局递增序号
 //   pos[3]   float x y z
 //   quat[4]  float qx qy qz qw  （linmath 约定 {x,y,z,w}）
 //   light[2] uint32 最近一窗内 ch0/ch2 两基站的光命中数（用于遮挡诊断）
+//   lh_angle float 从当前 tracker 看两基站的夹角(度)；未解出=-1
 #define DEVNAME_LEN 16
 typedef struct __attribute__((packed)) {
     char     dev[DEVNAME_LEN];
@@ -38,12 +41,14 @@ typedef struct __attribute__((packed)) {
     float    pos[3];
     float    quat[4];
     uint32_t light[2];   // [0]=ch0, [1]=ch2
+    float    lh_angle;   // 两基站夹角(度)
 } pose_msg_t;
 
 static int              sockfd = -1;
 static struct sockaddr_in dst;
 static uint32_t         g_seq = 0;
 static uint32_t         g_sent = 0;
+static SurviveContext  *g_ctx = NULL;
 
 // ---- 每 tracker 每基站的光命中计数 ----
 #define MAX_LH   16
@@ -75,6 +80,38 @@ static void sweep_cb(SurviveObject *so, survive_channel channel, int sensor_id,
     if (c && (uint32_t)channel < MAX_LH) c->light[channel]++;
 }
 
+// 从当前 tracker 看两基站的夹角(度)。基站位置来自场景求解器 ctx->bsd。
+// ⚠️ 字段名 Position/PositionSet 是 cntools/libsurvive 的约定，若你的版本
+//    结构不同（如用 SurvivePose），编译报错就改这里两处字段名即可。
+static float lh_angle_deg(const LinmathPose *pose) {
+    if (!g_ctx) return -1.0f;
+    int idx[2] = {-1, -1};
+    for (int i = 0; i < 2; i++) {   // 2 台基站（bsd[0]、bsd[1]），避免越界
+        if (g_ctx->bsd[i].PositionSet) {
+            if (idx[0] < 0) idx[0] = i;
+            else idx[1] = i;
+        }
+    }
+    if (idx[0] < 0 || idx[1] < 0) return -1.0f;
+    float v[2][3];
+    for (int k = 0; k < 3; k++) {
+        v[0][k] = g_ctx->bsd[idx[0]].Pose.Pos[k] - pose->Pos[k];
+        v[1][k] = g_ctx->bsd[idx[1]].Pose.Pos[k] - pose->Pos[k];
+    }
+    float dot = 0, n0 = 0, n1 = 0;
+    for (int k = 0; k < 3; k++) {
+        dot += v[0][k] * v[1][k];
+        n0  += v[0][k] * v[0][k];
+        n1  += v[1][k] * v[1][k];
+    }
+    n0 = sqrtf(n0); n1 = sqrtf(n1);
+    if (n0 < 1e-6f || n1 < 1e-6f) return -1.0f;
+    float c = dot / (n0 * n1);
+    if (c > 1.0f) c = 1.0f;
+    if (c < -1.0f) c = -1.0f;
+    return acosf(c) * 180.0f / 3.14159265358979f;
+}
+
 static void pose_cb(SurviveObject *so, unsigned long timecode, const LinmathPose *pose) {
     (void)timecode;  // 灯塔 timecode；本方案用 clock_gettime 单调钟做时间戳
     pose_msg_t m;
@@ -93,6 +130,7 @@ static void pose_cb(SurviveObject *so, unsigned long timecode, const LinmathPose
     m.light[0] = c ? c->light[0] : 0;   // ch0
     m.light[1] = c ? c->light[2] : 0;   // ch2
     if (c) { c->light[0] = 0; c->light[2] = 0; }  // 重置，下一窗重新计
+    m.lh_angle = lh_angle_deg(pose);    // 两基站夹角
 
     ssize_t n = sendto(sockfd, &m, sizeof(m), 0,
                        (struct sockaddr *)&dst, sizeof(dst));
@@ -109,6 +147,7 @@ static void pose_cb(SurviveObject *so, unsigned long timecode, const LinmathPose
 int main(int argc, char **argv) {
     SurviveContext *ctx = survive_init(argc, argv);
     if (!ctx) { fprintf(stderr, "survive_init failed\n"); return 1; }
+    g_ctx = ctx;
 
     sockfd = socket(AF_INET, SOCK_DGRAM, 0);
     if (sockfd < 0) { perror("socket"); survive_close(ctx); return 1; }

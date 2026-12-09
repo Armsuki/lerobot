@@ -15,8 +15,8 @@ import socket
 import struct
 import time
 
-MSG_FORMAT = "<16s d I 7f 2I"   # dev(16) ts(double) seq(uint32) pos(3f) quat(4f) light_ch0(uint32) light_ch2(uint32)
-MSG_SIZE = struct.calcsize(MSG_FORMAT)  # 64
+MSG_FORMAT = "<16s d I 7f 2I f"   # dev(16) ts(double) seq(uint32) pos(3f) quat(4f) light_ch0(uint32) light_ch2(uint32) lh_angle(float)
+MSG_SIZE = struct.calcsize(MSG_FORMAT)  # 68
 MAX_DEVICES = 8  # 最多跟踪的设备数（3 片 tracker + 余量），防未知/损坏包无限增长状态
 DEVICE_TTL = 10.0  # 设备久未出现(秒)则驱逐，防恶意包永久占满名额
 
@@ -32,6 +32,7 @@ class PoseReceiver:
         self.last_seq = {}   # dev -> 已见最大序号
         self.latest = {}     # dev -> (ts, seq, pos, quat)
         self.light = {}      # dev -> (ch0_hits, ch2_hits) 遮挡诊断用
+        self.lh_angle = {}   # dev -> 两基站夹角(度)
         self.last_seen = {}  # dev -> 最后出现时间(monotonic)，用于 TTL 驱逐
 
     def poll(self, timeout=None):
@@ -45,7 +46,7 @@ class PoseReceiver:
         if len(data) != MSG_SIZE:
             return None  # 长度不对，丢弃
 
-        dev_b, ts, seq, px, py, pz, qx, qy, qz, qw, ch0, ch2 = struct.unpack(MSG_FORMAT, data)
+        dev_b, ts, seq, px, py, pz, qx, qy, qz, qw, ch0, ch2, lh_angle = struct.unpack(MSG_FORMAT, data)
         dev = dev_b.split(b"\0", 1)[0].decode("ascii", "replace")
 
         # 设备名上限：先按 TTL 驱逐久未出现的设备，再拒绝超上限的未知设备
@@ -66,6 +67,7 @@ class PoseReceiver:
         pos, quat = (px, py, pz), (qx, qy, qz, qw)
         self.latest[dev] = (ts, seq, pos, quat)
         self.light[dev] = (ch0, ch2)
+        self.lh_angle[dev] = lh_angle
         return (dev, ts, seq, pos, quat)
 
     def _evict_stale(self):
@@ -76,6 +78,7 @@ class PoseReceiver:
                 self.last_seq.pop(d, None)
                 self.latest.pop(d, None)
                 self.light.pop(d, None)
+                self.lh_angle.pop(d, None)
                 self.last_seen.pop(d, None)
 
     def get_latest(self):
@@ -85,6 +88,10 @@ class PoseReceiver:
     def get_light(self):
         """当前每台设备的光命中数 {dev: (ch0_hits, ch2_hits)}，遮挡诊断用。"""
         return dict(self.light)
+
+    def get_angle(self):
+        """当前每台设备看到的两基站夹角 {dev: 角度(度)}，-1=未解出。"""
+        return dict(self.lh_angle)
 
 
 def main():

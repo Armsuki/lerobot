@@ -70,7 +70,11 @@ def main():
     ap.add_argument("--settle", type=float, default=2.0, help="到位后静止秒数")
     ap.add_argument("--duration", type=float, default=2.0, help="录位姿平均秒数")
     ap.add_argument("--base-dev", default="WM0")
-    ap.add_argument("--probe-dev", default="WM1")
+    ap.add_argument("--probe-dev", default="WM2")
+    ap.add_argument("--joints", default=None,
+                    help="逗号分隔只随机动的关节名；默认 None=动所有观测关节。"
+                         "左臂验 FK 用 --joints left_arm_joint_1,...,left_arm_joint_7 "
+                         "（trunk/右臂锁零位，避免无关运动和磕碰）")
     ap.add_argument("--port", type=int, default=12345)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=0)
@@ -86,6 +90,15 @@ def main():
     robot = make_robot_from_config(cfg.robot_config)
     robot.connect()
     obs_names = robot.observation_joint_names
+
+    # 只随机动的关节（--joints）；其余锁零位
+    move_names = obs_names
+    if args.joints:
+        move_names = [n.strip() for n in args.joints.split(",")]
+        bad = [n for n in move_names if n not in obs_names]
+        if bad:
+            sys.exit(f"关节 {bad} 不在观测关节 {obs_names}")
+        print(f"只动关节: {move_names}")
 
     # 零位（须与单关节扫同一「手臂向外」姿态）
     neutral = robot.get_current_position()
@@ -107,8 +120,8 @@ def main():
     out_rows = []
 
     for i in range(args.n):
-        targets = {}
-        for n in obs_names:
+        targets = dict(neutral)  # 未指定关节锁零位
+        for n in move_names:
             dev = rng.uniform(-args.range, args.range)
             lo, hi = limits[n]
             targets[n] = float(np.clip(neutral[n] + dev, lo, hi))

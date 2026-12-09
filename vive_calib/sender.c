@@ -25,7 +25,7 @@
 // -----------------------
 // 注意：挪基站后要【重启 sender】才能重新求解（场景求解器启动时解一次就锁死）。
 
-// 固定长度二进制消息（与 receiver.py 的 "<16s d I 7f 2I f" 字节对齐，共 68 字节）：
+// 固定长度二进制消息（与 receiver.py 的 "<16s d I 7f 2I f 6f" 字节对齐，共 92 字节）：
 //   dev[16]  设备名（"WM0" 等，\0 补齐）
 //   ts       double 单调时钟秒
 //   seq      uint32 全局递增序号
@@ -33,6 +33,8 @@
 //   quat[4]  float qx qy qz qw  （linmath 约定 {x,y,z,w}）
 //   light[2] uint32 最近一窗内 ch0/ch2 两基站的光命中数（用于遮挡诊断）
 //   lh_angle float 从当前 tracker 看两基站的夹角(度)；未解出=-1
+//   lh0[3]   float 基站0全局位置（场景解，供 monitor 画俯视图）
+//   lh1[3]   float 基站1全局位置
 #define DEVNAME_LEN 16
 typedef struct __attribute__((packed)) {
     char     dev[DEVNAME_LEN];
@@ -42,6 +44,8 @@ typedef struct __attribute__((packed)) {
     float    quat[4];
     uint32_t light[2];   // [0]=ch0, [1]=ch2
     float    lh_angle;   // 两基站夹角(度)
+    float    lh0[3];     // 基站0位置
+    float    lh1[3];     // 基站1位置
 } pose_msg_t;
 
 static int              sockfd = -1;
@@ -81,9 +85,10 @@ static void sweep_cb(SurviveObject *so, survive_channel channel, int sensor_id,
 }
 
 // 从当前 tracker 看两基站的夹角(度)。基站位置来自场景求解器 ctx->bsd。
-// ⚠️ 字段名 Position/PositionSet 是 cntools/libsurvive 的约定，若你的版本
+// 同时把两基站全局位置写到 out_lh0/out_lh1（供 monitor 画俯视图）。
+// ⚠️ 字段名 Pose/PositionSet 是 cntools/libsurvive 的约定，若你的版本
 //    结构不同（如用 SurvivePose），编译报错就改这里两处字段名即可。
-static float lh_angle_deg(const LinmathPose *pose) {
+static float lh_angle_deg(const LinmathPose *pose, float out_lh0[3], float out_lh1[3]) {
     if (!g_ctx) return -1.0f;
     int idx[2] = {-1, -1};
     for (int i = 0; i < 2; i++) {   // 2 台基站（bsd[0]、bsd[1]），避免越界
@@ -95,8 +100,12 @@ static float lh_angle_deg(const LinmathPose *pose) {
     if (idx[0] < 0 || idx[1] < 0) return -1.0f;
     float v[2][3];
     for (int k = 0; k < 3; k++) {
-        v[0][k] = g_ctx->bsd[idx[0]].Pose.Pos[k] - pose->Pos[k];
-        v[1][k] = g_ctx->bsd[idx[1]].Pose.Pos[k] - pose->Pos[k];
+        float p0 = g_ctx->bsd[idx[0]].Pose.Pos[k];
+        float p1 = g_ctx->bsd[idx[1]].Pose.Pos[k];
+        out_lh0[k] = p0;
+        out_lh1[k] = p1;
+        v[0][k] = p0 - pose->Pos[k];
+        v[1][k] = p1 - pose->Pos[k];
     }
     float dot = 0, n0 = 0, n1 = 0;
     for (int k = 0; k < 3; k++) {
@@ -130,7 +139,9 @@ static void pose_cb(SurviveObject *so, unsigned long timecode, const LinmathPose
     m.light[0] = c ? c->light[0] : 0;   // ch0
     m.light[1] = c ? c->light[2] : 0;   // ch2
     if (c) { c->light[0] = 0; c->light[2] = 0; }  // 重置，下一窗重新计
-    m.lh_angle = lh_angle_deg(pose);    // 两基站夹角
+    float lh0[3] = {0,0,0}, lh1[3] = {0,0,0};
+    m.lh_angle = lh_angle_deg(pose, lh0, lh1);    // 两基站夹角 + 位置
+    for (int i = 0; i < 3; i++) { m.lh0[i] = lh0[i]; m.lh1[i] = lh1[i]; }
 
     ssize_t n = sendto(sockfd, &m, sizeof(m), 0,
                        (struct sockaddr *)&dst, sizeof(dst));
